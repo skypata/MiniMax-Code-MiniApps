@@ -274,12 +274,13 @@ async function readConfig() {
 }
 
 // 逐行扫描 config.yaml 的 provider 段：只取 models / model_order / whitelist 三项，不引 YAML 依赖。
-function parseConfig(text) {
+export function parseConfig(text) {
   const providers = new Map();
   let defaultModel = '';
   let defaultEffort = '';
   let topKey = '';
   let inProvider = false;
+  let providerPrefix = '';
   let providerId = '';
   let section = '';
   let modelId = '';
@@ -292,7 +293,10 @@ function parseConfig(text) {
 
     if (indent === 0) {
       topKey = line.replace(/:.*$/, '');
-      inProvider = topKey === 'provider';
+      // custom_provider 段与 provider 段缩进结构相同，自定义模型就挂在这里，
+      // 它们的模型 ID 带前缀：custom_provider:ai/deepseek-flash。
+      inProvider = topKey === 'provider' || topKey === 'custom_provider';
+      providerPrefix = topKey === 'custom_provider' ? 'custom_provider:' : '';
       if (topKey === 'defaultModel') defaultModel = unquote(line.slice(line.indexOf(':') + 1).trim());
       providerId = '';
       section = '';
@@ -311,7 +315,7 @@ function parseConfig(text) {
     if (indent === 2 && line.endsWith(':')) {
       providerId = line.slice(0, -1).trim();
       if (!providers.has(providerId)) {
-        providers.set(providerId, { models: [], order: [], info: new Map() });
+        providers.set(providerId, { prefix: providerPrefix, models: [], order: [], info: new Map() });
       }
       section = '';
       modelId = '';
@@ -374,7 +378,7 @@ function unquote(value) {
   return String(value ?? '').replace(/^["']|["']$/g, '');
 }
 
-function buildModelList(config) {
+export function buildModelList(config) {
   const list = [];
   for (const [providerId, provider] of config.providers) {
     const usable = provider.models.filter((id) => {
@@ -389,7 +393,7 @@ function buildModelList(config) {
       const own = info.defaultEffort && info.defaultEffort !== 'default' ? info.defaultEffort : '';
       const global = efforts.includes(config.defaultEffort) ? config.defaultEffort : '';
       list.push({
-        id: providerId + '/' + model,
+        id: (provider.prefix ?? '') + providerId + '/' + model,
         provider: providerId,
         model,
         name: info.name ?? model,

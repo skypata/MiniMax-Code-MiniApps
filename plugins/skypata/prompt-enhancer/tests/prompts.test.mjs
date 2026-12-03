@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildMcodeArgs, renderUserPrompt, resolveModelChoice, spawnTarget } from '../miniapp/node/server.mjs';
+import { buildMcodeArgs, buildModelList, parseConfig, renderUserPrompt, resolveModelChoice, spawnTarget } from '../miniapp/node/server.mjs';
 
 const TEMPLATE = 'USER REQUEST:\n{input}\nEND';
 const TICK = String.fromCharCode(96);
@@ -67,6 +67,39 @@ test('effort is only sent for a concrete level', () => {
   const args = buildMcodeArgs({ ...base, effort: 'high' });
   const at = args.indexOf('--effort');
   assert.deepEqual(args.slice(at, at + 2), ['--effort', 'high']);
+});
+
+const CONFIG_FIXTURE = [
+  'provider:',
+  '  minimax:',
+  '    models:',
+  '      MiniMax-M3:',
+  '        name: M3',
+  '        thinking:',
+  '          effortOptions:',
+  '            - high',
+  '            - max',
+  'custom_provider:',
+  '  ai:',
+  '    models:',
+  '      deepseek-flash:',
+  '        name: deepseek-flash',
+  '        thinking:',
+  '          effortOptions:',
+  '            - low',
+  '            - high',
+  '            - max',
+].join('\n');
+
+test('custom_provider models and their reasoning levels are parsed', () => {
+  const parsed = parseConfig(CONFIG_FIXTURE);
+  const custom = parsed.providers.get('ai');
+  assert.deepEqual(custom.models, ['deepseek-flash']);
+  assert.deepEqual(custom.info.get('deepseek-flash').efforts, ['low', 'high', 'max']);
+  const list = buildModelList({ ...parsed, defaultModel: 'custom_provider:ai/deepseek-flash' });
+  const ids = list.map((item) => item.id);
+  assert.deepEqual(ids, ['minimax/MiniMax-M3', 'custom_provider:ai/deepseek-flash']);
+  assert.deepEqual(list[1].efforts, ['low', 'high', 'max']);
 });
 
 test('a listed model wins over the fallback', () => {
