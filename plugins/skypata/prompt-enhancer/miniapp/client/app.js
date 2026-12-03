@@ -45,7 +45,7 @@
 
   function updateLabel() {
     var model = selectedModel();
-    var text = model ? shortName(model.id) : '选择模型';
+    var text = model ? shortName(model.id) : (state.pick.model || '选择模型');
     if (model && state.pick.level) text += ' · ' + state.pick.level;
     $('pick-label').textContent = text;
   }
@@ -95,11 +95,13 @@
       $('pick-models').hidden = false;
       $('pick-levels').hidden = true;
       $('pick-head').hidden = true;
+      $('pick-custom').hidden = false;
       return;
     }
     $('pick-models').hidden = true;
     $('pick-levels').hidden = false;
     $('pick-head').hidden = false;
+    $('pick-custom').hidden = true;
     $('pick-head').textContent = shortName(state.pick.model);
     var list = $('pick-levels');
     list.textContent = '';
@@ -192,6 +194,21 @@
   $('unrestricted').addEventListener('change', function () {
     // 每次启动都是关的：只有这一次会话里手动打开才会带上 --permission off。
     this.parentElement.classList.toggle('on', this.checked);
+  });
+  // 自定义模型：清单里没有的 ID 也照传，推理等级清空。
+  $('custom-ok').addEventListener('click', function () {
+    var value = $('custom-input').value.trim();
+    if (!value) return;
+    state.pick.model = value;
+    state.pick.level = '';
+    updateLabel();
+    closeMenu();
+  });
+  $('custom-input').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('custom-ok').click();
+    }
   });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {

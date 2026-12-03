@@ -202,6 +202,25 @@ textarea:focus {
 }
 .pick-row:hover { background: var(--mcode-surface-muted); }
 .pick-tail { color: var(--mcode-text-subtle); font-size: 12px; }
+.pick-custom {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-top: 1px solid var(--mcode-border);
+}
+.pick-custom[hidden] { display: none; }
+.pick-custom input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--mcode-text);
+  background: var(--mcode-surface-muted);
+  border: 1px solid var(--mcode-border);
+  border-radius: 8px;
+}
 .btn {
   height: 34px;
   padding: 0 16px;

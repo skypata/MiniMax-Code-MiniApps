@@ -8,7 +8,8 @@ the reasoning levels come from MiniMax Code's own runtime configuration, and eac
 through the local `mcode` CLI, so it uses the account you are already signed in to.
 
 The page is deliberately small: one text box, one model picker, one send button, and one switch that
-is off on every launch. After a rewrite the text box holds the rewritten prompt and an undo button
+is off on every launch. The model picker lists the models from the configuration and also accepts a
+hand-typed model id such as `provider/model`. After a rewrite the text box holds the rewritten prompt and an undo button
 appears in its corner; one click puts your original sentence back.
 
 ## Install
@@ -49,8 +50,9 @@ disposed.
   level reached the CLI as `--effort`.
 - The rewrite was checked with the default permission policy (no `--permission` flag): the run
   completes and returns the rewritten prompt.
-- Not verified: Windows; a host with no configured model; a host where the `mcode` CLI is not on
-  PATH.
+- Verified on Windows 11 where the `mcode` CLI is only a `.cmd` shim (`spawnTarget` runs it through
+  `cmd /d /s /c`).
+- Not verified: a host with no configured model; a host where the `mcode` CLI is not on PATH.
 
 ## Data & access
 

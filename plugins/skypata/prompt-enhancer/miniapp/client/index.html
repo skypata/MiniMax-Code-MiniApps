@@ -51,6 +51,17 @@
           <div class="pick-menu" id="pick-menu" role="dialog" aria-label="选择模型" hidden>
             <div class="pick-head" id="pick-head" hidden></div>
             <div class="pick-list" id="pick-models"></div>
+            <div class="pick-custom" id="pick-custom">
+              <input
+                id="custom-input"
+                type="text"
+                placeholder="自定义模型，如 provider/model"
+                aria-label="自定义模型 ID"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button class="btn" type="button" id="custom-ok">用这个</button>
+            </div>
             <div class="pick-list" id="pick-levels" hidden></div>
           </div>
         </div>

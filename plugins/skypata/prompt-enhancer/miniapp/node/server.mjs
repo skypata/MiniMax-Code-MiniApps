@@ -90,17 +90,17 @@ async function handle(context, request, response, url, paths) {
     const config = await readConfig();
     const available = buildModelList(config);
     const requested = typeof body?.model === 'string' ? body.model.trim() : '';
-    const model = available.find((item) => item.id === requested) ?? available.find((item) => item.id === config.defaultModel);
-    if (!model) {
+    const modelId = resolveModelChoice(available, requested, config.defaultModel);
+    if (!modelId) {
       json(response, 400, { error: 'model_unavailable' });
       return;
     }
-    const entry = available.find((item) => item.id === model.id);
+    const entry = available.find((item) => item.id === modelId);
     const requestedEffort = typeof body?.effort === 'string' ? body.effort.trim() : '';
     const effort = requestedEffort && (entry?.efforts ?? []).includes(requestedEffort) ? requestedEffort : '';
     const userTemplate = await readFile(paths.userTemplatePath, 'utf-8');
     const unrestricted = body?.unrestricted === true;
-    const result = await runEnhance(context, model.id, effort, unrestricted, renderUserPrompt(userTemplate, text), paths.systemPromptPath);
+    const result = await runEnhance(context, modelId, effort, unrestricted, renderUserPrompt(userTemplate, text), paths.systemPromptPath);
     json(response, 200, result);
     return;
   }
@@ -143,7 +143,8 @@ function runEnhance(context, modelId, effort, unrestricted, userPrompt, systemPr
     const startedAt = Date.now();
     let child;
     try {
-      child = spawn(bin, args, { cwd: workDir, env: process.env, stdio: ['pipe', 'ignore', 'pipe'] });
+      const [file, argv, extra] = spawnTarget(bin, args);
+      child = spawn(file, argv, { cwd: workDir, env: process.env, stdio: ['pipe', 'ignore', 'pipe'], ...extra });
     } catch (error) {
       resolve({ error: 'cli_unavailable', detail: String(error?.message ?? error) });
       return;
@@ -209,6 +210,22 @@ function stripWrappingQuotes(text) {
   return value;
 }
 
+// Windows 上 mcode 只有 .cmd/.ps1 垫片，不带 shell 的 spawn 认不了：改走 cmd /d /s /c，
+// 每个参数单独加引号、整体再包一层，路径含空格也不会被切断。
+// shortcut: 超时只杀 cmd，垫片下层的 node 稍后自行退出（--max-steps 2）。
+export function spawnTarget(bin, args, platform = process.platform) {
+  if (platform !== 'win32' || !/\.(cmd|bat)$/i.test(bin)) return [bin, args, {}];
+  const line = [bin, ...args].map((value) => '"' + value + '"').join(' ');
+  return [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"' + line + '"'], { windowsVerbatimArguments: true }];
+}
+
+// 自定义模型：配置清单里没有也照传，直接交给 mcode exec --model；
+// 只有请求为空时才退回默认模型。
+export function resolveModelChoice(available, requested, defaultModel) {
+  if (available.some((item) => item.id === requested)) return requested;
+  return requested || defaultModel || '';
+}
+
 function resolveMcodeBin() {
   const candidates = [];
   if (process.env.MCODE_BIN) candidates.push(process.env.MCODE_BIN);
@@ -217,11 +234,14 @@ function resolveMcodeBin() {
   for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     if (dir) candidates.push(join(dir, 'mcode'));
   }
+  const suffixes = process.platform === 'win32' ? ['', '.exe', '.cmd'] : [''];
   for (const candidate of candidates) {
-    try {
-      if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-    } catch {
-      // 忽略不可读的候选路径
+    for (const suffix of suffixes) {
+      try {
+        if (existsSync(candidate + suffix) && statSync(candidate + suffix).isFile()) return candidate + suffix;
+      } catch {
+        // 忽略不可读的候选路径
+      }
     }
   }
   return 'mcode';
@@ -377,6 +397,11 @@ function buildModelList(config) {
         defaultEffort: own || global || info.defaultEffort || 'default',
       });
     }
+  }
+  // 默认模型可能挂在 custom_provider 这类本解析器不展开的段落里：补一条，保证开箱即可选。
+  if (config.defaultModel && !list.some((item) => item.id === config.defaultModel)) {
+    const short = config.defaultModel.split('/').pop();
+    list.unshift({ id: config.defaultModel, provider: config.defaultModel.split(':')[0], model: short, name: short, efforts: [], defaultEffort: 'default' });
   }
   return list;
 }

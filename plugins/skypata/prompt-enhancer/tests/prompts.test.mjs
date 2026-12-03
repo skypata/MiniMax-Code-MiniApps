@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildMcodeArgs, renderUserPrompt } from '../miniapp/node/server.mjs';
+import { buildMcodeArgs, renderUserPrompt, resolveModelChoice, spawnTarget } from '../miniapp/node/server.mjs';
 
 const TEMPLATE = 'USER REQUEST:\n{input}\nEND';
 const TICK = String.fromCharCode(96);
@@ -67,4 +67,35 @@ test('effort is only sent for a concrete level', () => {
   const args = buildMcodeArgs({ ...base, effort: 'high' });
   const at = args.indexOf('--effort');
   assert.deepEqual(args.slice(at, at + 2), ['--effort', 'high']);
+});
+
+test('a listed model wins over the fallback', () => {
+  const available = [{ id: 'minimax/MiniMax-M3' }, { id: 'minimax/MiniMax-M3.1-Flash' }];
+  assert.equal(resolveModelChoice(available, 'minimax/MiniMax-M3.1-Flash', 'minimax/MiniMax-M3'), 'minimax/MiniMax-M3.1-Flash');
+});
+
+test('a custom model id is passed through untouched', () => {
+  const available = [{ id: 'minimax/MiniMax-M3' }];
+  assert.equal(resolveModelChoice(available, 'openai/gpt-5', 'minimax/MiniMax-M3'), 'openai/gpt-5');
+});
+
+test('an empty request falls back to the default model', () => {
+  assert.equal(resolveModelChoice([], '', 'minimax/MiniMax-M3'), 'minimax/MiniMax-M3');
+  assert.equal(resolveModelChoice([], '   '.trim(), ''), '');
+});
+
+test('windows .cmd shim is launched through cmd with quoted arguments', () => {
+  const [file, args, opts] = spawnTarget('C:\\Users\\a b\\.minimax-code\\mcode.cmd', ['exec', '--cwd', 'C:\\work dir'], 'win32');
+  assert.equal(opts.windowsVerbatimArguments, true);
+  assert.match(file, /cmd(\.exe)?$/i);
+  const line = args[args.length - 1];
+  assert.ok(line.includes('"C:\\work dir"'));
+  assert.ok(line.startsWith('""') && line.endsWith('"'));
+});
+
+test('non-windows keeps the executable and argv untouched', () => {
+  const [file, args, opts] = spawnTarget('mcode', ['--version'], 'darwin');
+  assert.equal(file, 'mcode');
+  assert.deepEqual(args, ['--version']);
+  assert.deepEqual(opts, {});
 });
