@@ -170,6 +170,8 @@ textarea:focus {
   border: 1px solid var(--mcode-border);
   border-radius: 12px;
   box-shadow: 0 0 20px rgb(10 10 10 / 12%);
+  scrollbar-width: thin;
+  scrollbar-color: var(--mcode-border) transparent;
   z-index: 10;
 }
 .pick-menu.up {
@@ -202,25 +204,14 @@ textarea:focus {
 }
 .pick-row:hover { background: var(--mcode-surface-muted); }
 .pick-tail { color: var(--mcode-text-subtle); font-size: 12px; }
-.pick-custom {
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  border-top: 1px solid var(--mcode-border);
-}
-.pick-custom[hidden] { display: none; }
-.pick-custom input {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  padding: 0 8px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--mcode-text);
-  background: var(--mcode-surface-muted);
-  border: 1px solid var(--mcode-border);
+/* 细滚动条：默认的粗条会盖住圆角，和菜单风格也不搭。 */
+.pick-menu::-webkit-scrollbar { width: 8px; }
+.pick-menu::-webkit-scrollbar-track { background: transparent; }
+.pick-menu::-webkit-scrollbar-thumb {
+  background: var(--mcode-border);
   border-radius: 8px;
 }
+.pick-menu::-webkit-scrollbar-thumb:hover { background: var(--mcode-text-subtle); }
 .btn {
   height: 34px;
   padding: 0 16px;
