@@ -206,10 +206,10 @@ textarea:focus {
 .pick-menu::-webkit-scrollbar { width: 8px; }
 .pick-menu::-webkit-scrollbar-track { background: transparent; }
 .pick-menu::-webkit-scrollbar-thumb {
-  background: var(--mcode-border);
+  background: var(--mcode-text-subtle);
   border-radius: 8px;
 }
-.pick-menu::-webkit-scrollbar-thumb:hover { background: var(--mcode-text-subtle); }
+.pick-menu::-webkit-scrollbar-thumb:hover { background: var(--mcode-text-muted); }
 .btn {
   height: 34px;
   padding: 0 16px;
