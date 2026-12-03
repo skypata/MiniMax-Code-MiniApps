@@ -170,8 +170,6 @@ textarea:focus {
   border: 1px solid var(--mcode-border);
   border-radius: 12px;
   box-shadow: 0 0 20px rgb(10 10 10 / 12%);
-  scrollbar-width: thin;
-  scrollbar-color: var(--mcode-border) transparent;
   z-index: 10;
 }
 .pick-menu.up {
