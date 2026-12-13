@@ -70,6 +70,18 @@
     $('pick-effort').textContent = model && state.pick.level ? state.pick.level : '';
   }
 
+  // 写入主会话输入框：新接口是 window.miniapp.host.composer.append，
+  // 旧宿主是 window.mcode.miniapp.message.append。两者都要用户确认，Mini App 不能代发消息。
+  function composerAppend() {
+    var host = window.miniapp && window.miniapp.host;
+    if (host && host.composer && typeof host.composer.append === 'function') {
+      return host.composer.append.bind(host.composer);
+    }
+    var legacy = window.mcode && window.mcode.miniapp && window.mcode.miniapp.message;
+    if (legacy && typeof legacy.append === 'function') return legacy.append.bind(legacy);
+    return null;
+  }
+
   function row(text, tail, onClick) {
     var button = document.createElement('button');
     button.type = 'button';
@@ -262,6 +274,19 @@
     saveState();
     input.focus();
     setStatus('已清空');
+  });
+  $('to-chat-btn').addEventListener('click', function () {
+    var text = $('input-text').value.trim();
+    if (!text) { setStatus(ERROR_TEXT.empty_input, 'error'); return; }
+    if (text.length > 100000) { setStatus('提示词过长，主会话输入框最多 10 万字符', 'error'); return; }
+    var append = composerAppend();
+    if (!append) { setStatus('当前环境不支持写入主会话输入框', 'error'); return; }
+    setStatus('等待确认…');
+    append(text).then(function () {
+      setStatus('已放入主会话输入框，确认后发送');
+    }).catch(function (error) {
+      setStatus('没有放入主会话：' + ((error && (error.message || error.code)) || '已取消'), 'error');
+    });
   });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {

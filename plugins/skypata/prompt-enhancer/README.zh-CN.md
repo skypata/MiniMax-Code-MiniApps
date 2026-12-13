@@ -8,9 +8,10 @@
 可用模型与推理等级来自 MiniMax Code 自己的运行时配置，每次改写都通过宿主的 Agent API 执行，
 用的是你已经登录的账号。改写用的会话归本应用私有，不会出现在左侧聊天列表里。
 
-界面刻意做得很小：一个输入框、一个模型选择器、一个发送按钮和一个复制按钮。
+界面刻意做得很小：一个输入框、一个模型选择器，其余都是图标按钮：增强、复制到剪贴板、清空、
+发送到主会话输入框。
 改写完成后输入框里就是改写后的提示词，右上角会出现一个撤销按钮，点一下就把你原来那句放回去；
-点「复制」把结果放进剪贴板，去主会话粘贴即可。
+点复制图标把结果放进剪贴板，点气泡图标则把内容送到主会话输入框。
 
 ## 安装
 
@@ -27,6 +28,9 @@ Install 一节）。重启 MiniMax Code 后让 Agent "打开提示词增强器"�
 
 改写本身不需要工具：内置的 system 提示词要求代理不使用工具、不读文件、不查看工作目录，
 工具审批也一律自动拒绝，所以代理拿不到文件或命令的执行权。
+
+「发送到主会话」走宿主的 composer.append：宿主会弹出确认框让你检查内容，确认后文本进入会话
+输入框，仍由你手动发送。
 
 ## 测试环境
 
@@ -60,7 +64,7 @@ package.json                              Mini App 声明
 miniapp/miniapp.json                      运行时载荷根、Node 入口、页面路由
 miniapp/client/index.html                 /dashboard 上返回的页面
 miniapp/client/styles.css                 页面样式
-miniapp/client/app.js                     页面逻辑：模型选择、改写、撤销、复制
+miniapp/client/app.js                     页面逻辑：模型选择、改写、撤销、复制、清空、发送到主会话
 miniapp/node/server.mjs                   Node 入口：start(context) -> { dispose }
 miniapp/node/prompts/system-prompt.md     固定的改写 system 提示词
 miniapp/node/prompts/user-prompt-template.md  固定的改写 user 提示词模板

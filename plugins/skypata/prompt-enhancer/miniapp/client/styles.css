@@ -127,23 +127,22 @@ textarea:focus { outline: none; }
   gap: 6px;
   margin-left: auto;
 }
-.pill {
+/* 只留图标的次要操作按钮。 */
+.icon-btn {
   display: inline-flex;
-  white-space: nowrap;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 30px;
   height: 30px;
-  padding: 0 10px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--mcode-text-muted);
-  background: color-mix(in srgb, var(--mcode-text) 8%, transparent);
+  padding: 0;
   border: none;
   border-radius: 8px;
   cursor: pointer;
+  background: transparent;
+  color: var(--mcode-text-muted);
 }
-.pill:hover { color: var(--mcode-text); }
-.pill:focus-visible {
+.icon-btn:hover { color: var(--mcode-text); background: var(--mcode-surface-muted); }
+.icon-btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }

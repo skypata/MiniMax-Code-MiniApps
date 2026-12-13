@@ -8,10 +8,10 @@ the reasoning levels come from MiniMax Code's own runtime configuration, and eac
 through the Host's Agent API, so it uses the account you are already signed in to. The session a
 rewrite runs in belongs to this app and never shows up in the chat list on the left.
 
-The page is deliberately small: one text box, one model picker, one send button and one copy
-button. After a rewrite the text box holds the rewritten prompt and an undo button appears in its
-corner; one click puts your original sentence back. "复制" puts the result on the clipboard so you
-can paste it into the chat.
+The page is deliberately small: one text box, one model picker, and icon-only buttons for rewrite,
+copy to clipboard, clear, and send to the chat input. After a rewrite the text box holds the
+rewritten prompt and an undo button appears in its corner; one click puts your original sentence
+back. The copy icon puts the result on the clipboard; the bubble icon sends it to the chat input.
 
 ## Install
 
@@ -32,6 +32,9 @@ never appears in the chat list on the left.
 A rewrite needs no tools: the bundled system prompt tells the agent not to use tools, read files or
 inspect the working directory, and every tool approval request is denied automatically, so the
 agent never gets to run files or commands.
+
+"Send to the chat" uses the Host's composer.append: the Host asks you to confirm the content, and
+the text lands in the conversation input box, where you still send it yourself.
 
 ## Tested environment
 
@@ -75,7 +78,7 @@ package.json                              Mini App declaration
 miniapp/miniapp.json                      Payload roots, Node entry, page route
 miniapp/client/index.html                 The page served at /dashboard
 miniapp/client/styles.css                 Page styles
-miniapp/client/app.js                     Page behaviour: model picker, rewrite, undo, copy
+miniapp/client/app.js                     Page behaviour: model picker, rewrite, undo, copy, clear, send to chat
 miniapp/node/server.mjs                   Node entry: start(context) -> { dispose }
 miniapp/node/prompts/system-prompt.md     The fixed rewrite system prompt
 miniapp/node/prompts/user-prompt-template.md  The fixed rewrite user template
