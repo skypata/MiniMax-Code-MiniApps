@@ -233,7 +233,7 @@
   $('copy-btn').addEventListener('click', function () {
     var text = $('input-text').value.trim();
     if (!text) { setStatus(ERROR_TEXT.empty_input, 'error'); return; }
-    var done = function () { setStatus('已复制，去主会话按 Ctrl / ⌘ + V 粘贴'); };
+    var done = function () { setStatus('已复制到剪贴板'); };
     var fallback = function () {
       var area = document.createElement('textarea');
       area.value = text;

@@ -147,10 +147,10 @@ textarea:focus { outline: none; }
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }
-/* 状态行在框内、工具条上方：留固定高度，出现提示时工具条不会跳动。 */
+/* 状态提示跟工具条同一行，靠右显示，不再单独占一行。 */
 .status {
-  min-height: 20px;
-  padding: 0 16px;
+  margin-left: auto;
+  padding: 0 2px;
   font-size: 12px;
   color: var(--mcode-text-muted);
 }
