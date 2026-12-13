@@ -35,7 +35,8 @@ inspect the working directory, and every tool approval request is denied automat
 agent never gets to run files or commands.
 
 "Send to the chat" uses the Host's composer.append: the Host asks you to confirm the content, and
-the text lands in the conversation input box, where you still send it yourself.
+the text lands in the conversation input box, where you still send it yourself. Cancelling that
+confirmation leaves the page as it was, and confirming clears the input box.
 
 ## Tested environment
 

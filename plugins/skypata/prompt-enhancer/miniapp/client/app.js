@@ -307,10 +307,29 @@
     if (text.length > 100000) { setStatus('提示词过长，主会话输入框最多 10 万字符', 'error'); return; }
     var append = composerAppend();
     if (!append) { setStatus('当前环境不支持写入主会话输入框', 'error'); return; }
+    // 记住原来的状态文案：用户取消时回到原样，不留「等待确认」也不报错。
+    var statusNode = $('run-status');
+    var previousText = statusNode.textContent;
+    var previousClass = statusNode.className;
     setStatus('等待确认…');
     append(text).then(function () {
+      // 放进主会话后清空本地输入框，避免同一份内容被重复发送。
+      var input = $('input-text');
+      input.value = '';
+      state.previous = null;
+      $('undo-btn').hidden = true;
+      saveState();
+      input.focus();
       setStatus('已放入主会话输入框，确认后发送');
     }).catch(function (error) {
+      // 用户自己取消时不算错误，不打扰。
+      var code = String((error && error.code) || '').toUpperCase();
+      var message = String((error && error.message) || '').toUpperCase();
+      if (code === 'USER_CANCELLED' || message === 'USER_CANCELLED') {
+        statusNode.textContent = previousText;
+        statusNode.className = previousClass;
+        return;
+      }
       setStatus('没有放入主会话：' + ((error && (error.message || error.code)) || '已取消'), 'error');
     });
   });
