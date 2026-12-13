@@ -14,25 +14,6 @@
           placeholder="写一句话，Ctrl / ⌘ + Enter 增强"
           autofocus
         ></textarea>
-        <button
-          class="undo-btn"
-          id="undo-btn"
-          type="button"
-          title="撤销增强，恢复原文"
-          aria-label="撤销增强，恢复原文"
-          hidden
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path
-              d="M3 7h6.5a3.5 3.5 0 0 1 0 7H6M3 7l3-3M3 7l3 3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
         <div class="composer">
           <button class="icon-btn" type="button" id="to-chat-btn" title="发送到主会话输入框，由你确认后发送" aria-label="发送到主会话输入框">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11v8h-6l-3 2.5v-2.5h-2z"/></svg>
@@ -57,6 +38,25 @@
           </button>
           <span class="status" id="run-status" role="status"></span>
           <div class="tools">
+            <button
+              class="icon-btn undo-btn"
+              id="undo-btn"
+              type="button"
+              title="撤销增强，恢复原文"
+              aria-label="撤销增强，恢复原文"
+              hidden
+            >
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                <path
+                  d="M3 7h6.5a3.5 3.5 0 0 1 0 7H6M3 7l3-3M3 7l3 3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
             <div class="picker" id="picker">
               <button class="pick-btn" type="button" id="pick-btn" aria-haspopup="true" aria-expanded="false">
                 <span class="pick-model" id="pick-label">选择模型</span>
