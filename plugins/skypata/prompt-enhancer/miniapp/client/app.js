@@ -45,9 +45,8 @@
 
   function updateLabel() {
     var model = selectedModel();
-    var text = model ? shortName(model.id) : '选择模型';
-    if (model && state.pick.level) text += ' · ' + state.pick.level;
-    $('pick-label').textContent = text;
+    $('pick-label').textContent = model ? shortName(model.id) : '选择模型';
+    $('pick-effort').textContent = model && state.pick.level ? state.pick.level : '';
   }
 
   function row(text, tail, onClick) {
