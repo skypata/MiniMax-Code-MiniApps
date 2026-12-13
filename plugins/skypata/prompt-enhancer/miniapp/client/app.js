@@ -252,6 +252,17 @@
       fallback();
     }
   });
+  // 清空输入框：连带撤掉可撤销的原文，并立即落盘，刷新后不会把旧内容带回来。
+  $('clear-btn').addEventListener('click', function () {
+    var input = $('input-text');
+    if (!input.value) return;
+    input.value = '';
+    state.previous = null;
+    $('undo-btn').hidden = true;
+    saveState();
+    input.focus();
+    setStatus('已清空');
+  });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
