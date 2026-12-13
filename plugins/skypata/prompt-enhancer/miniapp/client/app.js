@@ -67,12 +67,15 @@
     return button;
   }
 
-  // 弹层默认向下展开；下方空间不够时翻到上方，避免被视口裁掉。
-  function positionMenu() {
-    var menu = $('pick-menu');
-    var picker = $('picker');
-    var room = window.innerHeight - picker.getBoundingClientRect().bottom;
-    menu.classList.toggle('up', room < 280);
+  // 弹层默认向下展开；只有上方比下方宽裕时才翻上去。高度跟着可用空间走，
+  // 菜单自身可滚动，所以无论哪个方向都不会翻出窗口。
+  function positionMenu(menu, anchor) {
+    var box = anchor.getBoundingClientRect();
+    var below = window.innerHeight - box.bottom - 8;
+    var above = box.top - 8;
+    var up = below < 280 && above > below;
+    menu.classList.toggle('up', up);
+    menu.style.maxHeight = Math.max(120, Math.min(320, up ? above : below)) + 'px';
   }
 
   // 授权只有两档：ask 不传 --permission，always 传 --permission off。每次启动都回到 ask。
@@ -89,6 +92,7 @@
     closeMenu();
     $('perm-menu').hidden = false;
     $('perm-btn').setAttribute('aria-expanded', 'true');
+    positionMenu($('perm-menu'), $('perm'));
   }
 
   function closePerm() {
@@ -101,7 +105,7 @@
     showStage('model');
     $('pick-menu').hidden = false;
     $('pick-btn').setAttribute('aria-expanded', 'true');
-    positionMenu();
+    positionMenu($('pick-menu'), $('picker'));
   }
 
   function closeMenu() {

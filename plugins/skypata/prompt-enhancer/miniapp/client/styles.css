@@ -80,7 +80,7 @@ body {
   height: 26px;
   padding: 0;
   color: var(--mcode-text-muted);
-  background: var(--mcode-surface);
+  background: var(--mcode-surface-muted);
   border: 1px solid var(--mcode-border);
   border-radius: 8px;
   cursor: pointer;
@@ -113,13 +113,24 @@ textarea:focus { outline: none; }
 .composer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   flex: 0 0 auto;
   padding: 4px 10px 10px 12px;
 }
-.perm { position: relative; margin-left: auto; }
+/* 右侧控件成一组：窄窗口时整组换到下一行，不把标签文字挤断。 */
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+.perm { position: relative; }
 .pill {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   height: 30px;
@@ -157,6 +168,7 @@ textarea:focus { outline: none; }
 .picker { position: relative; }
 .pick-btn {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   height: 30px;
@@ -186,7 +198,7 @@ textarea:focus { outline: none; }
   max-height: min(60vh, 320px);
   overflow-y: auto;
   padding: 6px;
-  background: var(--mcode-surface);
+  background: var(--mcode-surface-muted);
   border: 1px solid var(--mcode-border);
   border-radius: 12px;
   box-shadow: 0 0 20px rgb(10 10 10 / 12%);
