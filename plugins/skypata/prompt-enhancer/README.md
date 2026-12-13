@@ -63,8 +63,9 @@ agent never gets to run files or commands.
   Conversations read: none. Tools called: none by the page itself; every tool approval inside the
   Agent turn is denied.
 - Microphone, camera and notifications: none. Host navigation read: none.
-- State: the typed text is kept in the page's local storage as view state and restored on reload.
-  Nothing else is stored.
+- State: the typed text plus the selected model and reasoning level are kept in the page's local
+  storage as view state, written on every change, so a reload restores the latest values. Nothing
+  else is stored.
 
 ## Files
 

@@ -1,7 +1,9 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var state = { models: [], pick: { model: '', level: '' }, stage: 'model', previous: null };
-  var STORAGE_KEY = 'prompt-enhancer-input';
+  var STORAGE_KEY = 'prompt-enhancer-state';
+  var LEGACY_KEY = 'prompt-enhancer-input';
+  var restored = null;
   var ERROR_TEXT = {
     empty_input: '请先输入提示词',
     text_too_long: '提示词过长',
@@ -34,6 +36,24 @@
 
   function shortName(id) {
     return id.split('/').pop();
+  }
+
+  // 视图状态：文本、模型、推理等级。每处改动立刻写入，刷新后恢复的才是最新值。
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        text: $('input-text').value,
+        model: state.pick.model,
+        level: state.pick.level
+      }));
+    } catch (error) { /* 视图状态存不进去不影响使用 */ }
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) { return null; }
   }
 
   function selectedModel() {
@@ -110,6 +130,7 @@
       list.appendChild(row(level, level === state.pick.level ? '✓' : '', function () {
         state.pick.level = level;
         updateLabel();
+        saveState();
         closeMenu();
       }));
     });
@@ -126,10 +147,12 @@
           state.pick.level = state.pick.level || item.defaultEffort || levels[0];
           showStage('level');
           updateLabel();
+          saveState();
           return;
         }
         state.pick.level = '';
         updateLabel();
+        saveState();
         closeMenu();
       }));
     });
@@ -138,12 +161,25 @@
   function loadModels() {
     return api('/api/models').then(function (result) {
       state.models = result.models || [];
+      var picked = null;
       state.models.forEach(function (item) {
-        if (item.id === result.defaultModel) {
-          state.pick.model = item.id;
-          state.pick.level = (item.efforts || []).length ? (item.defaultEffort || item.efforts[0]) : '';
-        }
+        if (restored && item.id === restored.model) picked = item;
       });
+      if (picked) {
+        // 上次选的模型还在就沿用它，推理等级失效时退回该模型自己的默认值。
+        var levels = picked.efforts || [];
+        state.pick.model = picked.id;
+        state.pick.level = restored.level && levels.indexOf(restored.level) >= 0
+          ? restored.level
+          : (levels.length ? (picked.defaultEffort || levels[0]) : '');
+      } else {
+        state.models.forEach(function (item) {
+          if (item.id === result.defaultModel) {
+            state.pick.model = item.id;
+            state.pick.level = (item.efforts || []).length ? (item.defaultEffort || item.efforts[0]) : '';
+          }
+        });
+      }
       buildModelRows();
       updateLabel();
     }).catch(function (error) {
@@ -173,6 +209,7 @@
       $('undo-btn').hidden = false;
       input.value = result.text || '';
       input.focus();
+      saveState();
       setStatus('已增强 · ' + Math.round((result.durationMs || 0) / 100) / 10 + ' 秒', '');
     }).catch(function (error) {
       setStatus((ERROR_TEXT[error.message] || error.message) + (error.payload && error.payload.detail ? ('：' + error.payload.detail) : ''), 'error');
@@ -190,6 +227,7 @@
     state.previous = null;
     $('undo-btn').hidden = true;
     $('input-text').focus();
+    saveState();
   });
   // 宿主的 message.append 每次都会弹确认框，且没有跳过确认的参数，所以直接复制到剪贴板。
   $('copy-btn').addEventListener('click', function () {
@@ -225,15 +263,10 @@
   });
   // 不做"点外面关闭"：Electron 的 webview 会额外派发一次文档级点击，
   // 那种点击会让菜单直接消失。菜单只在明确选择、再次点按钮或按 Esc 时关闭。
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'hidden') return;
-    try {
-      localStorage.setItem(STORAGE_KEY, $('input-text').value);
-    } catch (error) { /* 视图状态存不进去不影响使用 */ }
-  });
+  $('input-text').addEventListener('input', saveState);
 
-  try {
-    $('input-text').value = localStorage.getItem(STORAGE_KEY) || '';
-  } catch (error) { /* 忽略损坏的视图状态 */ }
+  restored = loadState();
+  if (restored && restored.text) $('input-text').value = restored.text;
+  try { localStorage.removeItem(LEGACY_KEY); } catch (error) { /* 忽略旧键 */ }
   loadModels();
 })();
