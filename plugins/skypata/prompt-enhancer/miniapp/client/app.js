@@ -1,6 +1,6 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { models: [], pick: { model: '', level: '' }, stage: 'model', previous: null };
+  var state = { models: [], pick: { model: '', level: '' }, previous: null };
   var STORAGE_KEY = 'prompt-enhancer-state';
   var LEGACY_KEY = 'prompt-enhancer-input';
   var restored = null;
@@ -64,10 +64,27 @@
     return null;
   }
 
+  function modelLevels(model) {
+    var levels = model.efforts || [];
+    if (!levels.length) return levels;
+    if (model.defaultEffort === 'default' || levels.includes('default')) {
+      return ['default'].concat(levels.filter(function (level) { return level !== 'default'; }));
+    }
+    return levels;
+  }
+
+  function resolveLevel(model, level) {
+    var levels = modelLevels(model);
+    if (levels.includes(level)) return level;
+    return levels.includes(model.defaultEffort) ? model.defaultEffort : (levels[0] || '');
+  }
+
   function updateLabel() {
     var model = selectedModel();
-    $('pick-label').textContent = model ? shortName(model.id) : '选择模型';
-    $('pick-effort').textContent = model && state.pick.level ? state.pick.level : '';
+    var label = $('pick-label');
+    label.textContent = model ? shortName(model.id) : '选择模型';
+    label.title = model ? label.textContent : '';
+    $('pick-effort').textContent = model ? state.pick.level : '';
   }
 
   // 写入主会话输入框：新接口是 window.miniapp.host.composer.append，
@@ -110,60 +127,71 @@
     menu.style.maxHeight = Math.max(120, Math.min(320, up ? above : below)) + 'px';
   }
 
+  function showModelList() {
+    var list = $('pick-models');
+    list.hidden = false;
+    $('pick-levels').hidden = true;
+    var selected = list.children[state.models.indexOf(selectedModel())] || list.firstElementChild;
+    if (selected) selected.focus();
+  }
+
   function openMenu() {
-    showStage('model');
     $('pick-menu').hidden = false;
     $('pick-btn').setAttribute('aria-expanded', 'true');
     positionMenu($('pick-menu'), $('picker'));
+    showModelList();
   }
 
   function closeMenu() {
-    $('pick-menu').hidden = true;
+    var menu = $('pick-menu');
+    if (menu.contains(document.activeElement)) $('pick-btn').focus();
+    menu.hidden = true;
     $('pick-btn').setAttribute('aria-expanded', 'false');
   }
 
-  // 两个容器各自渲染一次，切换层级不重建被点的那一行（重建会把它从 DOM 摘掉，
-  // 事件冒泡到 document 时 closest('.picker') 会失配，把菜单误关）。
-  function showStage(stage) {
-    state.stage = stage;
-    if (stage === 'model') {
-      $('pick-models').hidden = false;
-      $('pick-levels').hidden = true;
-      $('pick-head').hidden = true;
-      return;
-    }
+  function showLevels(model, levels) {
     $('pick-models').hidden = true;
     $('pick-levels').hidden = false;
-    $('pick-head').hidden = false;
-    $('pick-head').textContent = shortName(state.pick.model);
-    var list = $('pick-levels');
-    list.textContent = '';
-    var model = selectedModel();
-    (model && model.efforts ? model.efforts : []).forEach(function (level) {
-      list.appendChild(row(level, level === state.pick.level ? '✓' : '', function () {
-        state.pick.level = level;
-        updateLabel();
-        saveState();
-        closeMenu();
-      }));
-    });
+    $('pick-menu').scrollTop = 0;
+    $('level-model').textContent = shortName(model.id);
+    var ticks = $('level-ticks');
+    ticks.replaceChildren();
+    levels.forEach(function () { ticks.appendChild(document.createElement('span')); });
+    var slider = $('level-slider');
+    slider.max = Math.max(1, levels.length - 1);
+    slider.value = levels.indexOf(state.pick.level);
+    slider.disabled = levels.length === 1;
+    slider.oninput = function () {
+      var index = slider.valueAsNumber;
+      var level = levels[index];
+      $('level-value').textContent = level;
+      slider.setAttribute('aria-valuetext', level);
+      var progress = index / Number(slider.max);
+      slider.parentElement.style.setProperty('--level-progress', progress);
+      // 已填充区域里的刻度换成浅色，未填充的保持灰色。
+      for (var i = 0; i < ticks.children.length; i++) {
+        ticks.children[i].classList.toggle('on', i <= Math.round(progress * (levels.length - 1)));
+      }
+      state.pick.level = level;
+      updateLabel();
+      saveState();
+    };
+    slider.oninput();
+    (slider.disabled ? $('level-back') : slider).focus({ preventScroll: true });
   }
 
   function buildModelRows() {
     var list = $('pick-models');
     list.textContent = '';
     state.models.forEach(function (item) {
-      var levels = item.efforts || [];
+      var levels = modelLevels(item);
       list.appendChild(row(shortName(item.id), levels.length ? '›' : '', function () {
         state.pick.model = item.id;
+        state.pick.level = resolveLevel(item, state.pick.level);
         if (levels.length) {
-          state.pick.level = state.pick.level || item.defaultEffort || levels[0];
-          showStage('level');
-          updateLabel();
-          saveState();
+          showLevels(item, levels);
           return;
         }
-        state.pick.level = '';
         updateLabel();
         saveState();
         closeMenu();
@@ -180,16 +208,13 @@
       });
       if (picked) {
         // 上次选的模型还在就沿用它，推理等级失效时退回该模型自己的默认值。
-        var levels = picked.efforts || [];
         state.pick.model = picked.id;
-        state.pick.level = restored.level && levels.indexOf(restored.level) >= 0
-          ? restored.level
-          : (levels.length ? (picked.defaultEffort || levels[0]) : '');
+        state.pick.level = resolveLevel(picked, restored.level);
       } else {
         state.models.forEach(function (item) {
           if (item.id === result.defaultModel) {
             state.pick.model = item.id;
-            state.pick.level = (item.efforts || []).length ? (item.defaultEffort || item.efforts[0]) : '';
+            state.pick.level = resolveLevel(item);
           }
         });
       }
@@ -234,6 +259,7 @@
   $('pick-btn').addEventListener('click', function () {
     if ($('pick-menu').hidden) openMenu(); else closeMenu();
   });
+  $('level-back').addEventListener('click', showModelList);
   $('undo-btn').addEventListener('click', function () {
     if (state.previous === null) return;
     $('input-text').value = state.previous;

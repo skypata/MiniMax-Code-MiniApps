@@ -10,6 +10,14 @@
   --mcode-danger: #f73646;
   --mcode-primary-action-bg: #171717;
   --mcode-primary-action-text: #ffffff;
+  --mcode-level-fill: #0094fc;
+  --mcode-level-track: #ededed;
+  --mcode-level-tick: #c9c9c9;
+  --mcode-level-tick-on: rgb(255 255 255 / 90%);
+  --mcode-level-thumb: #ffffff;
+  --mcode-level-thumb-line: #b3b3b3;
+  --mcode-level-thumb-border: rgb(0 0 0 / 12%);
+  --mcode-level-thumb-shadow: rgb(10 10 10 / 16%);
 }
 [data-theme='dark'] {
   --mcode-bg: #171717;
@@ -22,6 +30,14 @@
   --mcode-danger: #e31937;
   --mcode-primary-action-bg: #ffffff;
   --mcode-primary-action-text: #171717;
+  --mcode-level-fill: #0a84ff;
+  --mcode-level-track: #333333;
+  --mcode-level-tick: #5c5c5c;
+  --mcode-level-tick-on: rgb(255 255 255 / 92%);
+  --mcode-level-thumb: #f2f2f2;
+  --mcode-level-thumb-line: #8c8c8c;
+  --mcode-level-thumb-border: rgb(0 0 0 / 22%);
+  --mcode-level-thumb-shadow: rgb(0 0 0 / 45%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -35,6 +51,14 @@
     --mcode-danger: #e31937;
     --mcode-primary-action-bg: #ffffff;
     --mcode-primary-action-text: #171717;
+    --mcode-level-fill: #0a84ff;
+    --mcode-level-track: #333333;
+    --mcode-level-tick: #5c5c5c;
+    --mcode-level-tick-on: rgb(255 255 255 / 92%);
+    --mcode-level-thumb: #f2f2f2;
+    --mcode-level-thumb-line: #8c8c8c;
+    --mcode-level-thumb-border: rgb(0 0 0 / 22%);
+    --mcode-level-thumb-shadow: rgb(0 0 0 / 45%);
   }
 }
 
@@ -121,6 +145,7 @@ textarea:focus { outline: none; }
 /* 右侧控件成一组：窄窗口时整组换到下一行，不把标签文字挤断。 */
 .tools {
   display: flex;
+  max-width: 100%;
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -153,14 +178,14 @@ textarea:focus { outline: none; }
   color: var(--mcode-text-muted);
 }
 .status.error { color: var(--mcode-danger); }
-.picker { position: relative; }
+.picker { position: relative; min-width: 0; }
 .pick-btn {
   display: inline-flex;
   white-space: nowrap;
   align-items: center;
   gap: 6px;
   height: 30px;
-  max-width: 320px;
+  max-width: min(320px, calc(100vw - 130px));
   padding: 0 8px;
   font-family: inherit;
   font-size: 14px;
@@ -175,14 +200,14 @@ textarea:focus { outline: none; }
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }
-.pick-model { font-weight: 600; }
-.pick-effort { color: var(--mcode-text-muted); }
-.caret { color: var(--mcode-text-subtle); }
+.pick-model { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.pick-effort { flex: 0 0 auto; color: var(--mcode-text-muted); }
+.caret { flex: 0 0 auto; color: var(--mcode-text-subtle); }
 .pick-menu {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  min-width: 200px;
+  width: 264px;
   max-height: min(60vh, 320px);
   overflow-y: auto;
   padding: 6px;
@@ -196,21 +221,70 @@ textarea:focus { outline: none; }
   top: auto;
   bottom: calc(100% + 8px);
 }
+.pick-levels { padding: 4px 4px 6px; }
 .pick-head {
-  padding: 6px 8px;
-  font-size: 12px;
-  color: var(--mcode-text-subtle);
-  border-bottom: 1px solid var(--mcode-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-left: 2px;
 }
-.pick-head:empty { display: none; }
+.level-heading { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.level-value { color: var(--mcode-level-fill); font-size: 16px; font-weight: 600; }
+#level-back { flex: 0 0 auto; }
+.level-track {
+  --level-progress: 0;
+  --level-position: calc(8px + (100% - 16px) * var(--level-progress));
+  position: relative;
+  height: 20px;
+  background: linear-gradient(to right, var(--mcode-level-fill) var(--level-position),
+    var(--mcode-level-track) var(--level-position));
+  border-radius: 10px;
+}
+.level-ticks {
+  position: absolute;
+  inset: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.level-ticks span { width: 2px; height: 9px; border-radius: 1px; background: var(--mcode-level-tick); }
+.level-ticks span.on { background: var(--mcode-level-tick-on); }
+.level-slider {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.level-slider:focus-visible { outline: 2px solid var(--mcode-level-fill); outline-offset: 3px; }
+.level-slider:disabled { cursor: default; }
+.level-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 26px;
+  border: 1px solid var(--mcode-level-thumb-border);
+  border-radius: 7px;
+  background:
+    linear-gradient(var(--mcode-level-thumb-line), var(--mcode-level-thumb-line)) calc(50% - 2px) center / 1px 8px no-repeat,
+    linear-gradient(var(--mcode-level-thumb-line), var(--mcode-level-thumb-line)) calc(50% + 2px) center / 1px 8px no-repeat,
+    var(--mcode-level-thumb);
+  box-shadow: 0 1px 5px var(--mcode-level-thumb-shadow);
+}
 .pick-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  height: 34px;
-  padding: 0 8px;
+  min-height: 34px;
+  padding: 4px 8px;
   font-family: inherit;
   font-size: 13px;
   text-align: left;
@@ -220,8 +294,9 @@ textarea:focus { outline: none; }
   border-radius: 8px;
   cursor: pointer;
 }
-.pick-row:hover { background: var(--mcode-surface-muted); }
-.pick-tail { color: var(--mcode-text-subtle); font-size: 12px; }
+.pick-row:hover { background: var(--mcode-bg); }
+.pick-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pick-tail { flex: 0 0 auto; color: var(--mcode-text-subtle); font-size: 12px; }
 /* 细滚动条：默认的粗条会盖住圆角，和菜单风格也不搭。 */
 .pick-menu::-webkit-scrollbar { width: 8px; }
 .pick-menu::-webkit-scrollbar-track { background: transparent; }
@@ -234,11 +309,11 @@ textarea:focus { outline: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 7px;
   cursor: pointer;
   background: var(--mcode-primary-action-bg);
   color: var(--mcode-primary-action-text);

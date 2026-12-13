@@ -12,6 +12,7 @@ The page is deliberately small: one text box, one model picker, and icon-only bu
 copy to clipboard, clear, and send to the chat input. After a rewrite the text box holds the
 rewritten prompt and an undo button appears in its corner; one click puts your original sentence
 back. The copy icon puts the result on the clipboard; the bubble icon sends it to the chat input.
+For models with selectable reasoning, use the stepped slider to choose a level.
 
 ## Install
 
