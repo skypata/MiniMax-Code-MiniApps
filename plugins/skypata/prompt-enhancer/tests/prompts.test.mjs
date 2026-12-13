@@ -17,36 +17,10 @@ test('replacement patterns in user input are not interpreted', () => {
   }
 });
 
-test('--permission off is not passed by default', () => {
-  const args = buildMcodeArgs({
-    modelId: 'minimax/MiniMax-M3.1-Flash',
-    effort: '',
-    unrestricted: false,
-    systemPromptPath: '/tmp/system.md',
-    workDir: '/tmp/work',
-    outFile: '/tmp/out.txt',
-  });
-  assert.equal(args.includes('--permission'), false);
-});
-
-test('--permission off is passed only when explicitly requested', () => {
-  const args = buildMcodeArgs({
-    modelId: 'minimax/MiniMax-M3.1-Flash',
-    effort: '',
-    unrestricted: true,
-    systemPromptPath: '/tmp/system.md',
-    workDir: '/tmp/work',
-    outFile: '/tmp/out.txt',
-  });
-  const at = args.indexOf('--permission');
-  assert.deepEqual(args.slice(at, at + 2), ['--permission', 'off']);
-});
-
 test('the run is capped at two assistant steps', () => {
   const args = buildMcodeArgs({
     modelId: 'minimax/MiniMax-M3.1-Flash',
     effort: '',
-    unrestricted: false,
     systemPromptPath: '/tmp/system.md',
     workDir: '/tmp/work',
     outFile: '/tmp/out.txt',
@@ -58,7 +32,6 @@ test('the run is capped at two assistant steps', () => {
 test('effort is only sent for a concrete level', () => {
   const base = {
     modelId: 'minimax/MiniMax-M3.1-Flash',
-    unrestricted: false,
     systemPromptPath: '/tmp/system.md',
     workDir: '/tmp/work',
     outFile: '/tmp/out.txt',

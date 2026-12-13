@@ -1,6 +1,6 @@
 // @ts-check
 
-import { readFile, writeFile, rename, mkdir, unlink } from 'node:fs/promises';
+import { readFile, rename, mkdir, unlink } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, delimiter } from 'node:path';
@@ -99,8 +99,10 @@ async function handle(context, request, response, url, paths) {
     const requestedEffort = typeof body?.effort === 'string' ? body.effort.trim() : '';
     const effort = requestedEffort && (entry?.efforts ?? []).includes(requestedEffort) ? requestedEffort : '';
     const userTemplate = await readFile(paths.userTemplatePath, 'utf-8');
-    const unrestricted = body?.unrestricted === true;
-    const result = await runEnhance(context, modelId, effort, unrestricted, renderUserPrompt(userTemplate, text), paths.systemPromptPath);
+    const userPrompt = renderUserPrompt(userTemplate, text);
+    const result = context.agent
+      ? await runWithAgent(context, modelId, effort, userPrompt, paths.systemPromptPath)
+      : await runEnhance(context, modelId, effort, userPrompt, paths.systemPromptPath);
     json(response, 200, result);
     return;
   }
@@ -108,9 +110,8 @@ async function handle(context, request, response, url, paths) {
   json(response, 404, { error: 'not_found' });
 }
 
-// 组装 mcode exec 的命令行。--permission off 默认不传：只有用户在页面上
-// 主动打开开关时才加，避免代理未经确认就执行操作。
-export function buildMcodeArgs({ modelId, effort, unrestricted, systemPromptPath, workDir, outFile }) {
+// 组装 mcode exec 的命令行：只在宿主没有 Agent API 时作为回退。
+export function buildMcodeArgs({ modelId, effort, systemPromptPath, workDir, outFile }) {
   return [
     'exec',
     '--model', modelId,
@@ -118,7 +119,6 @@ export function buildMcodeArgs({ modelId, effort, unrestricted, systemPromptPath
     '--input', '-',
     '--input-format', 'text',
     '--cwd', workDir,
-    ...(unrestricted ? ['--permission', 'off'] : []),
     ...(effort && effort !== 'default' ? ['--effort', effort] : []),
     '--max-steps', '2',
     '--output-format', 'text',
@@ -132,13 +132,62 @@ export function renderUserPrompt(template, text) {
   return template.replace('{input}', () => text);
 }
 
+// 宿主 Agent API：会话归 Mini App 私有，不出现在聊天列表里。改写任务不需要工具，
+// 所以工具审批一律拒绝，避免模型跑偏去读写文件。
+async function runWithAgent(context, modelId, effort, userPrompt, systemPromptPath) {
+  const startedAt = Date.now();
+  const onEvent = (event) => {
+    if (event.type !== 'permission.requested') return;
+    void context.agent
+      .reply({ sessionId: event.sessionId, requestId: event.requestId, decision: 'deny' })
+      .catch(() => undefined);
+  };
+  try {
+    const systemPrompt = await readFile(systemPromptPath, 'utf-8');
+    const prompt = systemPrompt + '\n\n' + userPrompt;
+    const catalog = await context.agent.models();
+    const entry = (catalog.models || []).find((item) => item.providerId + '/' + item.modelId === modelId);
+    // variant: '' 表示关闭思考，所以只在选了推理等级时才配 thinking，两者不能同时出现。
+    const thinkingOn = Boolean(entry && effort && (entry.thinking?.efforts || []).includes(effort));
+    const withThinking = entry
+      ? {
+          providerId: entry.providerId,
+          modelId: entry.modelId,
+          ...(entry.variants ? { variant: thinkingOn && entry.variants.includes('thinking') ? 'thinking' : '' } : {}),
+          ...(thinkingOn ? { thinking: { effort } } : {}),
+        }
+      : null;
+    const bare = entry ? { providerId: entry.providerId, modelId: entry.modelId } : null;
+    // 宿主对 model 的校验比文档严：逐级退到最简形式，最后退到会话默认模型。
+    const candidates = [withThinking, bare, null].filter((item, index, list) => list.indexOf(item) === index);
+    let result = null;
+    let rejected = null;
+    for (const model of candidates) {
+      try {
+        result = await context.agent.run({ text: prompt, ...(model ? { model } : {}) }, { onEvent });
+        break;
+      } catch (error) {
+        if (error?.code !== 'INVALID_ARGUMENTS') throw error;
+        rejected = error;
+      }
+    }
+    if (!result) return { error: 'internal_error', detail: String(rejected?.message ?? '没有可用的模型参数') };
+    if (result.status !== 'finished' || !result.text) {
+      return { error: 'empty_response', detail: result.error?.message || result.status };
+    }
+    return { text: stripWrappingQuotes(result.text), model: modelId, durationMs: Date.now() - startedAt };
+  } catch (error) {
+    return { error: 'internal_error', detail: String(error?.message ?? error) };
+  }
+}
+
 // 调 mcode exec：模型走 MiniMax Code 自己的配置与登录，提示词模板固定内置。
-function runEnhance(context, modelId, effort, unrestricted, userPrompt, systemPromptPath) {
+function runEnhance(context, modelId, effort, userPrompt, systemPromptPath) {
   return new Promise((resolve) => {
     const workDir = join(context.dataDir, 'work');
     const outFile = join(workDir, 'last-message-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.txt');
     const bin = resolveMcodeBin();
-    const args = buildMcodeArgs({ modelId, effort, unrestricted, systemPromptPath, workDir, outFile });
+    const args = buildMcodeArgs({ modelId, effort, systemPromptPath, workDir, outFile });
 
     const startedAt = Date.now();
     let child;

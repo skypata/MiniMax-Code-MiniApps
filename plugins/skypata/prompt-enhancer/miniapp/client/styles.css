@@ -127,7 +127,6 @@ textarea:focus { outline: none; }
   gap: 6px;
   margin-left: auto;
 }
-.perm { position: relative; }
 .pill {
   display: inline-flex;
   white-space: nowrap;
@@ -148,15 +147,6 @@ textarea:focus { outline: none; }
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }
-.perm-icon { display: inline-flex; }
-/* 触发按钮只显示当前模式对应的图标 */
-.perm[data-mode='ask'] .perm-always,
-.perm[data-mode='always'] .perm-ask { display: none; }
-.perm-cell { display: inline-flex; align-items: center; gap: 8px; }
-/* 选中态用对勾，不只靠颜色 */
-.perm-check { visibility: hidden; color: var(--mcode-text); }
-.perm-row[aria-checked='true'] .perm-check { visibility: visible; }
-
 /* 状态行在框内、工具条上方：留固定高度，出现提示时工具条不会跳动。 */
 .status {
   min-height: 20px;

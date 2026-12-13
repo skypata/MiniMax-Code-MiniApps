@@ -5,12 +5,13 @@ Rewrite a one-line request into a complete prompt you can hand straight to a cod
 The rewrite template is fixed and bundled with the app: it keeps your language, never answers the
 request, and expands it into scope, deliverable, format and acceptance criteria. The model list and
 the reasoning levels come from MiniMax Code's own runtime configuration, and each rewrite runs
-through the local `mcode` CLI, so it uses the account you are already signed in to.
+through the Host's Agent API, so it uses the account you are already signed in to. The session a
+rewrite runs in belongs to this app and never shows up in the chat list on the left.
 
-The page is deliberately small: one text box, one model picker, one send button, and one switch that
-is off on every launch. The model picker lists the models from the configuration and also accepts a
-hand-typed model id such as `provider/model`. After a rewrite the text box holds the rewritten prompt and an undo button
-appears in its corner; one click puts your original sentence back.
+The page is deliberately small: one text box, one model picker, one send button and one copy
+button. After a rewrite the text box holds the rewritten prompt and an undo button appears in its
+corner; one click puts your original sentence back. "复制" puts the result on the clipboard so you
+can paste it into the chat.
 
 ## Install
 
@@ -19,40 +20,30 @@ directory as `prompt-enhancer/` (`~/.minimax/plugins/prompt-enhancer/` by defaul
 README's Install section explains where that directory is). Restart MiniMax Code and ask the Agent to
 "Open Prompt Enhancer".
 
-The `mcode` CLI ships with MiniMax Code and must be reachable from the app's process. If it is
-missing, the app reports "找不到 mcode 命令" instead of failing silently.
+No local `mcode` CLI is needed when the Host provides the Agent API. Only when it does not does
+the app fall back to `mcode exec`, and a missing command is reported on the page instead of failing
+silently.
 
 ## Permissions
 
-Every rewrite is a real `mcode exec` process, so it inherits the CLI's permission policy.
+A rewrite is started through the Host's Agent API, in an Agent session owned by this app, so it
+never appears in the chat list on the left.
 
-**Default: the command carries no `--permission` flag.** The CLI then applies its own `smart`
-policy: a rewrite needs no tools, and nothing that changes state runs without the CLI asking first.
-The bundled system prompt also tells the agent not to use tools, read files or inspect the working
-directory.
-
-**Opt-in: the "免确认执行" switch adds `--permission off`.** That policy auto-approves every
-action the agent wants to take, including writes and shell commands. The `mcode` CLI documents
-`off` and `full` as policies to use in an isolated workspace only, so the switch starts unchecked on
-every launch, turning it on is an explicit act, and the choice is not remembered between launches.
-
-Either way the child runs with `--cwd` pointing at a scratch directory inside the Host-provided data
-directory, so it never starts in your project, and it is killed on timeout or when the board is
-disposed.
+A rewrite needs no tools: the bundled system prompt tells the agent not to use tools, read files or
+inspect the working directory, and every tool approval request is denied automatically, so the
+agent never gets to run files or commands.
 
 ## Tested environment
 
-- MiniMax Code 3.1.20 on macOS 15.8.1 (arm64), installed from this directory and opened through the
-  Agent.
+- MiniMax Code 3.1.26 on Windows 11, installed from this directory and opened through the Agent.
 - Client acceptance exercised: the model list loaded from the runtime configuration; the model
   picker opened and drilled from models into reasoning levels; a rewrite round-tripped - original
-  sentence in, rewritten prompt out, undo restored the original sentence; the selected reasoning
-  level reached the CLI as `--effort`.
-- The rewrite was checked with the default permission policy (no `--permission` flag): the run
-  completes and returns the rewritten prompt.
-- Verified on Windows 11 where the `mcode` CLI is only a `.cmd` shim (`spawnTarget` runs it through
-  `cmd /d /s /c`).
-- Not verified: a host with no configured model; a host where the `mcode` CLI is not on PATH.
+  sentence in, rewritten prompt out, undo restored the original sentence; the copy button wrote the
+  result to the clipboard.
+- Verified: a rewrite runs through the Agent API and the session it creates has
+  `visibility: hidden`, so it stays out of the chat list.
+- Not verified: the `mcode exec` fallback for a Host without the Agent API (only the command
+  assembly was checked, against the Windows `.cmd` shim).
 
 ## Data & access
 
@@ -63,14 +54,14 @@ disposed.
   Host-provided data directory.
 - Network: the page makes no network requests of its own. The spawned `mcode` CLI talks to your
   own MiniMax Code account and provider.
-- Processes: spawns the `mcode` CLI (`mcode exec`) once per rewrite and waits for it. The command
-  is `mcode exec --model <model> --system-prompt-file <bundled system prompt> --input - --cwd
-  <scratch dir> --max-steps 2 --output-format text -o <temp file>`, plus `--effort <level>` when a
-  reasoning level is chosen, plus `--permission off` only when the page's switch is turned on.
-  The child is killed on timeout and when the board is disposed. The temporary file it writes stays
-  in the Host-provided data directory and is deleted right after it is read.
-- Agent turns: none. Conversations read: none. Tools called: none by the page itself; the spawned
-  `mcode` run may use the CLI's own tools, under the permission policy described above.
+- Processes: none when the Host provides the Agent API. Otherwise it spawns `mcode exec` once per
+  rewrite with `mcode exec --model <model> --system-prompt-file <bundled system prompt> --input -
+  --cwd <scratch dir> --max-steps 2 --output-format text -o <temp file>`, plus `--effort <level>`
+  when a reasoning level is chosen. The child is killed on timeout and when the board is disposed,
+  and the temporary file is deleted right after it is read.
+- Agent turns: one per rewrite, in a session owned by this app and kept out of the chat list.
+  Conversations read: none. Tools called: none by the page itself; every tool approval inside the
+  Agent turn is denied.
 - Microphone, camera and notifications: none. Host navigation read: none.
 - State: the typed text is kept in the page's local storage as view state and restored on reload.
   Nothing else is stored.
@@ -83,7 +74,7 @@ package.json                              Mini App declaration
 miniapp/miniapp.json                      Payload roots, Node entry, page route
 miniapp/client/index.html                 The page served at /dashboard
 miniapp/client/styles.css                 Page styles
-miniapp/client/app.js                     Page behaviour: model picker, rewrite, undo, permission switch
+miniapp/client/app.js                     Page behaviour: model picker, rewrite, undo, copy
 miniapp/node/server.mjs                   Node entry: start(context) -> { dispose }
 miniapp/node/prompts/system-prompt.md     The fixed rewrite system prompt
 miniapp/node/prompts/user-prompt-template.md  The fixed rewrite user template
