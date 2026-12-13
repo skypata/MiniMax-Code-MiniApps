@@ -179,7 +179,7 @@ textarea:focus { outline: none; }
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }
-.pick-model { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.pick-model { overflow: hidden; text-overflow: ellipsis; }
 .pick-effort { flex: 0 0 auto; color: var(--mcode-text-muted); }
 .caret { flex: 0 0 auto; color: var(--mcode-text-subtle); }
 .pick-menu {

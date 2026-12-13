@@ -11,8 +11,8 @@ rewrite runs in belongs to this app and never shows up in the chat list on the l
 The page is deliberately small: one text box, one model picker, and icon-only buttons - send to the chat
 input, copy to clipboard, then clear - on the left, with the rewrite button on the right. After a rewrite the text box holds the
 rewritten prompt and an undo button appears to the left of the model picker; one click puts your
-original sentence back. The copy icon puts the result on the clipboard; the bubble icon sends it to the chat input.
-For models with selectable reasoning, use the stepped slider to choose a level.
+original sentence back. The copy icon puts the result on the clipboard and clears the input box; the bubble icon sends it to the chat input.
+For models with selectable reasoning, use the stepped slider to choose a level; clicking outside closes the picker.
 
 ## Install
 

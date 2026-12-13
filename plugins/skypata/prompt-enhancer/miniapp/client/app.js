@@ -272,7 +272,16 @@
   $('copy-btn').addEventListener('click', function () {
     var text = $('input-text').value.trim();
     if (!text) { setStatus(ERROR_TEXT.empty_input, 'error'); return; }
-    var done = function () { setStatus('已复制到剪贴板'); };
+    // 复制成功就清空输入框：内容已经在剪贴板里，留着容易被重复发送。
+    var done = function () {
+      setStatus('已复制到剪贴板');
+      var input = $('input-text');
+      input.value = '';
+      state.previous = null;
+      $('undo-btn').hidden = true;
+      saveState();
+      input.focus();
+    };
     var fallback = function () {
       var area = document.createElement('textarea');
       area.value = text;
@@ -342,6 +351,15 @@
   });
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') { closeMenu(); }
+  });
+  // 选完推理等级后点空白处关闭弹层。用 pointerdown 而不是 click：Electron 的 webview
+  // 会多派发一次文档级 click，那种重复事件会误关刚打开的菜单。
+  document.addEventListener('pointerdown', function (event) {
+    var menu = $('pick-menu');
+    if (menu.hidden) return;
+    var target = event.target;
+    if (target && target.closest && target.closest('#picker')) return;
+    closeMenu();
   });
   // 不做"点外面关闭"：Electron 的 webview 会额外派发一次文档级点击，
   // 那种点击会让菜单直接消失。菜单只在明确选择、再次点按钮或按 Esc 时关闭。
