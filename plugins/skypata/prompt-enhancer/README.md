@@ -8,8 +8,8 @@ the reasoning levels come from MiniMax Code's own runtime configuration, and eac
 through the Host's Agent API, so it uses the account you are already signed in to. The session a
 rewrite runs in belongs to this app and never shows up in the chat list on the left.
 
-The page is deliberately small: one text box, one model picker, and icon-only buttons for rewrite,
-copy to clipboard, clear, and send to the chat input. After a rewrite the text box holds the
+The page is deliberately small: one text box, one model picker, and icon-only buttons - send to the chat
+input, copy to clipboard, then clear - on the left, with the rewrite button on the right. After a rewrite the text box holds the
 rewritten prompt and an undo button appears in its corner; one click puts your original sentence
 back. The copy icon puts the result on the clipboard; the bubble icon sends it to the chat input.
 For models with selectable reasoning, use the stepped slider to choose a level.
