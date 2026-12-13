@@ -224,22 +224,27 @@
       closePerm();
     });
   });
-  // 宿主只允许把文本追加到会话输入框并由用户确认发送，不能代发消息。
-  $('to-chat-btn').addEventListener('click', function () {
+  // 宿主的 message.append 每次都会弹确认框，且没有跳过确认的参数，所以直接复制到剪贴板。
+  $('copy-btn').addEventListener('click', function () {
     var text = $('input-text').value.trim();
     if (!text) { setStatus(ERROR_TEXT.empty_input, 'error'); return; }
-    if (text.length > 100000) { setStatus('提示词过长，主会话输入框最多 10 万字符', 'error'); return; }
-    var message = window.mcode && window.mcode.miniapp && window.mcode.miniapp.message;
-    if (!message || typeof message.append !== 'function') {
-      setStatus('当前环境不支持写入主会话输入框', 'error');
-      return;
+    var done = function () { setStatus('已复制，去主会话按 Ctrl / ⌘ + V 粘贴'); };
+    var fallback = function () {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      var copied = document.execCommand('copy');
+      document.body.removeChild(area);
+      if (copied) done(); else setStatus('复制失败，请手动全选复制', 'error');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
     }
-    setStatus('等待确认…');
-    message.append(text).then(function () {
-      setStatus('已放入主会话输入框，确认后发送');
-    }).catch(function (error) {
-      setStatus('没有放入主会话：' + (error && error.message ? error.message : '已取消'), 'error');
-    });
   });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {
