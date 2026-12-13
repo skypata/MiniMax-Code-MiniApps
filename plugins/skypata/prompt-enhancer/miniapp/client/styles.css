@@ -118,7 +118,7 @@ textarea:focus { outline: none; }
   padding: 4px 10px 10px 12px;
 }
 .perm { position: relative; margin-left: auto; }
-.perm-btn {
+.pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -132,8 +132,8 @@ textarea:focus { outline: none; }
   border-radius: 8px;
   cursor: pointer;
 }
-.perm-btn:hover { color: var(--mcode-text); }
-.perm-btn:focus-visible {
+.pill:hover { color: var(--mcode-text); }
+.pill:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }

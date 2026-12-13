@@ -220,6 +220,23 @@
       closePerm();
     });
   });
+  // 宿主只允许把文本追加到会话输入框并由用户确认发送，不能代发消息。
+  $('to-chat-btn').addEventListener('click', function () {
+    var text = $('input-text').value.trim();
+    if (!text) { setStatus(ERROR_TEXT.empty_input, 'error'); return; }
+    if (text.length > 100000) { setStatus('提示词过长，主会话输入框最多 10 万字符', 'error'); return; }
+    var message = window.mcode && window.mcode.miniapp && window.mcode.miniapp.message;
+    if (!message || typeof message.append !== 'function') {
+      setStatus('当前环境不支持写入主会话输入框', 'error');
+      return;
+    }
+    setStatus('等待确认…');
+    message.append(text).then(function () {
+      setStatus('已放入主会话输入框，确认后发送');
+    }).catch(function (error) {
+      setStatus('没有放入主会话：' + (error && error.message ? error.message : '已取消'), 'error');
+    });
+  });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
