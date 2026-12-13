@@ -34,8 +34,9 @@
     });
   }
 
+  // 显示时去掉 MiniMax- 前缀：MiniMax-M3.1-Flash → M3.1-Flash。请求仍用完整模型 ID。
   function shortName(id) {
-    return id.split('/').pop();
+    return id.split('/').pop().replace(/^MiniMax-/, '');
   }
 
   // 视图状态：文本、模型、推理等级。每处改动立刻写入，刷新后恢复的才是最新值。
