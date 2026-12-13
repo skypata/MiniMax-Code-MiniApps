@@ -117,34 +117,34 @@ textarea:focus { outline: none; }
   flex: 0 0 auto;
   padding: 4px 10px 10px 12px;
 }
-.toggle {
-  position: relative;
-  margin-left: auto;
+.perm { position: relative; margin-left: auto; }
+.perm-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 8px;
-  font-size: 12px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
   color: var(--mcode-text-muted);
+  background: color-mix(in srgb, var(--mcode-text) 8%, transparent);
+  border: none;
   border-radius: 8px;
   cursor: pointer;
 }
-.toggle:hover { background: var(--mcode-bg); }
-.toggle input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.toggle:focus-within {
+.perm-btn:hover { color: var(--mcode-text); }
+.perm-btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mcode-accent) 22%, transparent);
 }
-/* 开启后同时给文字，不只靠颜色区分状态。 */
-.toggle-text { display: none; }
-.toggle.on { color: var(--mcode-accent); }
-.toggle.on .toggle-text { display: inline; }
+.perm-icon { display: inline-flex; }
+/* 触发按钮只显示当前模式对应的图标 */
+.perm[data-mode='ask'] .perm-always,
+.perm[data-mode='always'] .perm-ask { display: none; }
+.perm-cell { display: inline-flex; align-items: center; gap: 8px; }
+/* 选中态用对勾，不只靠颜色 */
+.perm-check { visibility: hidden; color: var(--mcode-text); }
+.perm-row[aria-checked='true'] .perm-check { visibility: visible; }
 
 .status {
   min-height: 20px;

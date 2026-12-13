@@ -1,6 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { models: [], pick: { model: '', level: '' }, stage: 'model', previous: null };
+  var state = { models: [], pick: { model: '', level: '' }, stage: 'model', previous: null, perm: 'ask' };
+  var PERM_TEXT = { ask: '主动询问', always: '始终授权' };
   var STORAGE_KEY = 'prompt-enhancer-input';
   var ERROR_TEXT = {
     empty_input: '请先输入提示词',
@@ -74,7 +75,29 @@
     menu.classList.toggle('up', room < 280);
   }
 
+  // 授权只有两档：ask 不传 --permission，always 传 --permission off。每次启动都回到 ask。
+  function setPerm(mode) {
+    state.perm = mode;
+    $('perm').setAttribute('data-mode', mode);
+    $('perm-label').textContent = PERM_TEXT[mode];
+    Array.prototype.forEach.call(document.querySelectorAll('#perm-menu .perm-row'), function (item) {
+      item.setAttribute('aria-checked', item.getAttribute('data-mode') === mode ? 'true' : 'false');
+    });
+  }
+
+  function openPerm() {
+    closeMenu();
+    $('perm-menu').hidden = false;
+    $('perm-btn').setAttribute('aria-expanded', 'true');
+  }
+
+  function closePerm() {
+    $('perm-menu').hidden = true;
+    $('perm-btn').setAttribute('aria-expanded', 'false');
+  }
+
   function openMenu() {
+    closePerm();
     showStage('model');
     $('pick-menu').hidden = false;
     $('pick-btn').setAttribute('aria-expanded', 'true');
@@ -160,7 +183,7 @@
     api('/api/enhance', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: text, model: state.pick.model, effort: state.pick.level, unrestricted: $('unrestricted').checked })
+      body: JSON.stringify({ text: text, model: state.pick.model, effort: state.pick.level, unrestricted: state.perm === 'always' })
     }).then(function (result) {
       if (result.error) {
         setStatus((ERROR_TEXT[result.error] || result.error) + (result.detail ? ('：' + result.detail) : ''), 'error');
@@ -188,9 +211,14 @@
     $('undo-btn').hidden = true;
     $('input-text').focus();
   });
-  $('unrestricted').addEventListener('change', function () {
-    // 每次启动都是关的：只有这一次会话里手动打开才会带上 --permission off。
-    this.parentElement.classList.toggle('on', this.checked);
+  $('perm-btn').addEventListener('click', function () {
+    if ($('perm-menu').hidden) openPerm(); else closePerm();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#perm-menu .perm-row'), function (item) {
+    item.addEventListener('click', function () {
+      setPerm(item.getAttribute('data-mode'));
+      closePerm();
+    });
   });
   $('send-btn').addEventListener('click', send);
   $('input-text').addEventListener('keydown', function (event) {
@@ -200,7 +228,7 @@
     }
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeMenu();
+    if (event.key === 'Escape') { closeMenu(); closePerm(); }
   });
   // 不做"点外面关闭"：Electron 的 webview 会额外派发一次文档级点击，
   // 那种点击会让菜单直接消失。菜单只在明确选择、再次点按钮或按 Esc 时关闭。
