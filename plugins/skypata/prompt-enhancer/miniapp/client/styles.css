@@ -146,9 +146,10 @@ textarea:focus { outline: none; }
 .perm-check { visibility: hidden; color: var(--mcode-text); }
 .perm-row[aria-checked='true'] .perm-check { visibility: visible; }
 
+/* 状态行在框内、工具条上方：留固定高度，出现提示时工具条不会跳动。 */
 .status {
   min-height: 20px;
-  padding: 0 4px;
+  padding: 0 16px;
   font-size: 12px;
   color: var(--mcode-text-muted);
 }
